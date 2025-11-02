@@ -1,6 +1,8 @@
 ﻿using Lab6TestTask.Data;
 using Lab6TestTask.Models;
 using Lab6TestTask.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Lab6TestTask.Enums;
 
 namespace Lab6TestTask.Services.Implementations;
 
@@ -16,14 +18,29 @@ public class WarehouseService : IWarehouseService
     {
         _dbContext = dbContext;
     }
-
     public async Task<Warehouse> GetWarehouseAsync()
     {
-        throw new NotImplementedException();
+        var warehouseWithHighestValue = await _dbContext.Warehouses
+        .Select(warehouse => new
+        {
+            Warehouse = warehouse,
+            TotalOrderValue = warehouse.Products
+            .Where(order => order.Status == ProductStatus.ReadyForDistribution)
+            .Sum(order => order.Price)
+        })
+        .OrderByDescending(x => x.TotalOrderValue)
+        .FirstOrDefaultAsync();
+
+        return warehouseWithHighestValue?.Warehouse;
     }
 
     public async Task<IEnumerable<Warehouse>> GetWarehousesAsync()
     {
-       throw new NotImplementedException();
+        var warehouseInDate = await _dbContext.Warehouses.Where(x => x.Products
+        .Any(x => x.ReceivedDate >= new DateTime(2025, 4, 1) 
+        && x.ReceivedDate < new DateTime(2025, 7, 1)))
+            .ToListAsync();
+
+        return warehouseInDate; 
     }
 }
